@@ -136,7 +136,6 @@ describe "SARIF Round-Trip" do
     # Deserialize
     restored = Sarif::SarifLog.from_json(json)
 
-    # Verify top-level
     restored.version.should eq("2.1.0")
     restored.runs!.size.should eq(1)
 

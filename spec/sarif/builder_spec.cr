@@ -344,7 +344,7 @@ describe Sarif::Builder do
     result.valid?.should be_true
   end
 
-  # --- Graph builder ---
+  # Graph builder
 
   it "builds graph with nodes and edges via DSL" do
     log = Sarif::Builder.build do |b|
@@ -385,7 +385,7 @@ describe Sarif::Builder do
     result.graphs.not_nil![0].nodes.not_nil!.size.should eq(2)
   end
 
-  # --- Stack builder ---
+  # Stack builder
 
   it "builds stack with frames via DSL" do
     log = Sarif::Builder.build do |b|
@@ -409,7 +409,7 @@ describe Sarif::Builder do
     stacks[0].frames[0].module_name.should eq("app")
   end
 
-  # --- VersionControlDetails builder ---
+  # VersionControlDetails builder
 
   it "builds version control provenance via DSL" do
     log = Sarif::Builder.build do |b|
@@ -442,7 +442,7 @@ describe Sarif::Builder do
     vcp[1].revision_tag.should eq("v1.0")
   end
 
-  # --- WebRequest/WebResponse builder ---
+  # WebRequest/WebResponse builder
 
   it "builds web request on result via DSL" do
     log = Sarif::Builder.build do |b|
@@ -507,7 +507,7 @@ describe Sarif::Builder do
     result.web_response.not_nil!.status_code.should eq(200)
   end
 
-  # --- Comprehensive builder + validator integration ---
+  # Comprehensive builder + validator integration
 
   it "builds complex log that passes validation" do
     log = Sarif::Builder.build do |b|

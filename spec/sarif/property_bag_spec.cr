@@ -53,7 +53,6 @@ describe Sarif::PropertyBag do
     bag["count"] = JSON::Any.new(42_i64)
     bag["count"]?.should_not be_nil
     bag["count"].as_i.should eq(42)
-    # Accessing as wrong type raises
     expect_raises(Exception) do
       bag["count"].as_s
     end

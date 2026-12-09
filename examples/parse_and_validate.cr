@@ -1,8 +1,6 @@
 require "../src/sarif"
 
-# =============================================================================
 # Parse SARIF JSON and validate the resulting log
-# =============================================================================
 # `Sarif.parse(string|io)` returns a SarifLog. `Sarif.parse!` additionally runs
 # the Validator and raises on errors. `Sarif.from_file` / `from_file!` are the
 # file-path equivalents. `Validator#validate` returns a structured result you
