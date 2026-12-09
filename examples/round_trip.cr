@@ -1,8 +1,6 @@
 require "../src/sarif"
 
-# =============================================================================
 # Round-trip: build -> JSON -> parse -> validate
-# =============================================================================
 # A nice way to catch builder regressions: anything you produce should also be
 # parseable by your own parser, and round-trip without losing structure.
 

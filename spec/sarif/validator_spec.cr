@@ -1388,7 +1388,7 @@ describe Sarif::Validator do
     result.errors.any? { |e| e.message.try(&.includes?("artifact index")) }.should be_true
   end
 
-  # --- Rule ID uniqueness (not required: §3.19.23, §3.19.24) ---
+  # Rule ID uniqueness (not required: §3.19.23, §3.19.24)
 
   it "allows duplicate rule IDs within driver.rules (§3.19.23)" do
     log = Sarif::SarifLog.new(
@@ -1446,7 +1446,7 @@ describe Sarif::Validator do
     result.valid?.should be_true
   end
 
-  # --- Edge→Node reference integrity ---
+  # Edge→Node reference integrity
 
   it "detects edge referencing unknown source node" do
     log = Sarif::SarifLog.new(
@@ -1504,7 +1504,7 @@ describe Sarif::Validator do
     result.valid?.should be_true
   end
 
-  # --- Artifact parentIndex bounds ---
+  # Artifact parentIndex bounds
 
   it "detects artifact parentIndex out of range" do
     log = Sarif::SarifLog.new(
@@ -1585,7 +1585,7 @@ describe Sarif::Validator do
     result.valid?.should be_true
   end
 
-  # --- ResultProvenance time ordering ---
+  # ResultProvenance time ordering
 
   it "detects provenance lastDetectionTimeUtc before firstDetectionTimeUtc" do
     log = Sarif::SarifLog.new(
@@ -1651,7 +1651,7 @@ describe Sarif::Validator do
     result.errors.any? { |e| e.message.try(&.includes?("Invalid GUID format")) }.should be_true
   end
 
-  # --- Exception depth protection ---
+  # Exception depth protection
 
   it "limits exception innerExceptions depth" do
     # Build deeply nested exceptions
@@ -1683,7 +1683,7 @@ describe Sarif::Validator do
     result.errors.any? { |e| e.message.try(&.includes?("exceeds maximum allowed depth")) }.should be_true
   end
 
-  # --- Self-referencing parentIndex ---
+  # Self-referencing parentIndex
 
   it "detects artifact with self-referencing parentIndex" do
     log = Sarif::SarifLog.new(
@@ -1704,7 +1704,7 @@ describe Sarif::Validator do
     result.errors.any? { |e| e.message.try(&.includes?("parentIndex")) }.should be_true
   end
 
-  # --- Edge validation with edges-only graph ---
+  # Edge validation with edges-only graph
 
   it "rejects edges in a graph without nodes" do
     log = Sarif::SarifLog.new(
@@ -1723,7 +1723,7 @@ describe Sarif::Validator do
     result.errors.map(&.path).should eq(["$.runs[0].graphs[0].edges[0].sourceNodeId", "$.runs[0].graphs[0].edges[0].targetNodeId"])
   end
 
-  # --- Duplicate rule IDs in extensions ---
+  # Duplicate rule IDs in extensions
 
   it "allows duplicate rule IDs in tool extensions (§3.19.23)" do
     log = Sarif::SarifLog.new(
@@ -1748,7 +1748,7 @@ describe Sarif::Validator do
     result.valid?.should be_true
   end
 
-  # --- Index sentinels (SARIF 2.1.0 §3.27.6, §3.52.5) ---
+  # Index sentinels (SARIF 2.1.0 §3.27.6, §3.52.5)
 
   it "accepts the -1 ruleIndex sentinel" do
     log = Sarif::SarifLog.new(
@@ -1789,7 +1789,7 @@ describe Sarif::Validator do
     result.errors.any? { |e| e.message.try(&.includes?("ruleIndex must be >= -1")) }.should be_true
   end
 
-  # --- Hierarchical ruleId (SARIF 2.1.0 §3.27.5, §3.52.4, §3.5.4.1) ---
+  # Hierarchical ruleId (SARIF 2.1.0 §3.27.5, §3.52.4, §3.5.4.1)
 
   it "accepts a ruleId that extends the descriptor id by one hierarchical component" do
     log = Sarif::SarifLog.new(
@@ -1838,7 +1838,7 @@ describe Sarif::Validator do
     result.errors.any? { |e| e.message.try(&.includes?("does not match rule at ruleIndex")) }.should be_true
   end
 
-  # --- rule reference consistency (SARIF 2.1.0 §3.27.7) ---
+  # rule reference consistency (SARIF 2.1.0 §3.27.7)
 
   it "detects rule.id that disagrees with ruleId" do
     log = Sarif::SarifLog.new(
@@ -1893,7 +1893,7 @@ describe Sarif::Validator do
     result.errors.any? { |e| e.message.try(&.includes?("must equal ruleIndex")) }.should be_true
   end
 
-  # --- Unknown enum values (SARIF 2.1.0 §3.27.9, §3.27.10) ---
+  # Unknown enum values (SARIF 2.1.0 §3.27.9, §3.27.10)
 
   it "detects an enum value outside the SARIF 2.1.0 vocabulary" do
     json = <<-JSON
@@ -1969,7 +1969,7 @@ describe Sarif::Validator do
     result.valid?.should be_true
   end
 
-  # --- contextRegion (SARIF 2.1.0 §3.29.5) ---
+  # contextRegion (SARIF 2.1.0 §3.29.5)
 
   it "detects an invalid contextRegion" do
     log = Sarif::SarifLog.new(
@@ -2024,7 +2024,7 @@ describe Sarif::Validator do
     result.errors.any? { |e| e.message.try(&.includes?("contextRegion must be absent")) }.should be_true
   end
 
-  # --- Regions nested in codeFlows, fixes, stacks and annotations ---
+  # Regions nested in codeFlows, fixes, stacks and annotations
 
   it "detects an invalid region inside a threadFlowLocation" do
     log = Sarif::SarifLog.new(
@@ -2147,7 +2147,7 @@ describe Sarif::Validator do
     result.errors.any?(&.path.includes?("annotations[0].startColumn")).should be_true
   end
 
-  # --- Binary/character region offsets ---
+  # Binary/character region offsets
 
   it "detects negative region offsets and lengths" do
     log = Sarif::SarifLog.new(
@@ -2203,7 +2203,7 @@ describe Sarif::Validator do
     result.valid?.should be_true
   end
 
-  # --- Notifications ---
+  # Notifications
 
   it "detects a notification message without text or id" do
     log = Sarif::SarifLog.new(
@@ -2227,7 +2227,7 @@ describe Sarif::Validator do
     result.errors.any?(&.path.includes?("timeUtc")).should be_true
   end
 
-  # --- Suppressions ---
+  # Suppressions
 
   it "detects an invalid suppression guid" do
     log = Sarif::SarifLog.new(
@@ -2250,7 +2250,7 @@ describe Sarif::Validator do
     result.errors.any? { |e| e.path == "$.runs[0].results[0].suppressions[0].guid" }.should be_true
   end
 
-  # --- Spec-compliance regressions ---
+  # Spec-compliance regressions
 
   it "rejects a graphTraversal with both runGraphIndex and resultGraphIndex (§3.42.2)" do
     log = Sarif::SarifLog.new(

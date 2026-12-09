@@ -1,8 +1,6 @@
 require "../src/sarif"
 
-# =============================================================================
 # Build a SARIF 2.1.0 log with the Builder DSL
-# =============================================================================
 # Builder lets you declare a run (a single analysis tool invocation), then add
 # rules (rule definitions) and results (findings). Results that name a rule_id
 # are automatically linked back to the matching rule definition.
