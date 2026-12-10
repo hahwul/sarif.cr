@@ -28,6 +28,12 @@ describe Sarif::Run do
     run.original_uri_base_ids.not_nil!["ROOT"] = Sarif::ArtifactLocation.new(uri: "root/", uri_base_id: "SOURCE")
     run.resolve_artifact_uri(Sarif::ArtifactLocation.new(index: 0)).should be_nil
   end
+  it "treats an oversized port in an artifact URI as unresolved" do
+    run = Sarif::Run.from_json(%({"tool":{"driver":{"name":"T"}}}))
+    location = Sarif::ArtifactLocation.new(uri: "https://example.invalid:9999999999/src.cr")
+    run.resolve_artifact_uri(location).should be_nil
+  end
+
   it "creates with tool" do
     run = Sarif::Run.new(
       tool: Sarif::Tool.new(driver: Sarif::ToolComponent.new(name: "TestTool"))
