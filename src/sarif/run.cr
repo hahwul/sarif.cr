@@ -212,6 +212,8 @@ module Sarif
     end
 
     private def parse_artifact_uri(value : String) : URI?
+      return unless value.valid_encoding?
+
       uri = URI.parse(value)
       # §3.10.2 prohibits normalizing parent-directory segments during resolution.
       return if uri.path.split('/').any? { |segment| segment.gsub(/%2e/i, ".") == ".." }
