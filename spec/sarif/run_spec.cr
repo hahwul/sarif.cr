@@ -34,6 +34,12 @@ describe Sarif::Run do
     run.resolve_artifact_uri(location).should be_nil
   end
 
+  it "returns nil for malformed UTF-8 in an artifact URI" do
+    run = Sarif::Run.from_json(%({"tool":{"driver":{"name":"T"}}}))
+    location = Sarif::ArtifactLocation.new(uri: "file:///src/" + String.new(Bytes[0xff]))
+    run.resolve_artifact_uri(location).should be_nil
+  end
+
   it "creates with tool" do
     run = Sarif::Run.new(
       tool: Sarif::Tool.new(driver: Sarif::ToolComponent.new(name: "TestTool"))
