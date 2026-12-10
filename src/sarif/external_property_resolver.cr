@@ -95,10 +95,12 @@ module Sarif
 
     private def inline_at(uri : String, path : String) : ExternalProperties
       pointer = uri.byte_slice("sarif:".bytesize)
-      if !pointer.includes?('?') && !pointer.includes?('#') &&
-         (match = INLINE_POINTER.match(URI.decode(pointer))) && (index = match[1].to_i?)
-        if entry = @inline.try(&.[index]?)
-          return entry
+      unless pointer.includes?('?') || pointer.includes?('#')
+        decoded = URI.decode(pointer)
+        if decoded.ascii_only? && (match = INLINE_POINTER.match(decoded)) && (index = match[1].to_i?)
+          if entry = @inline.try(&.[index]?)
+            return entry
+          end
         end
       end
       raise Error.new("#{path}.location does not point to inline external properties: '#{uri}'")
