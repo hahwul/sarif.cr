@@ -142,3 +142,17 @@ describe Sarif::ExternalProperties do
     expect_raises(Sarif::Error, /repeats the same external properties/) { source.resolve_external_properties }
   end
 end
+
+describe "SARIF inline pointers" do
+  it "rejects percent-encoded non-UTF-8 bytes as an invalid location" do
+    log = Sarif::SarifLog.from_json(%({
+      "version":"2.1.0",
+      "runs":[{"tool":{"driver":{"name":"tool"}},"externalPropertyFileReferences":{
+        "artifacts":[{"location":{"uri":"sarif:/inlineExternalProperties/%FF"}}]
+      }}]
+    }))
+    expect_raises(Sarif::Error, /does not point to inline external properties/) do
+      log.resolve_external_properties
+    end
+  end
+end
