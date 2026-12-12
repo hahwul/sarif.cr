@@ -100,6 +100,12 @@ crystal run examples/parse_and_validate.cr  # parse / parse! / Validator
 crystal run examples/round_trip.cr          # build -> JSON -> parse -> validate
 ```
 
+### Schema checks
+
+CI validates the SARIF 2.1.0 builder example
+against a pinned upstream schema. To run the same check locally, install
+`check-jsonschema==0.39.0` with pipx and run `bash scripts/check-schema.sh`.
+
 ## Contributing
 
 1. Fork it (<https://github.com/hahwul/sarif.cr/fork>)
