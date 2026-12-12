@@ -1,6 +1,27 @@
 require "../spec_helper"
 
 describe Sarif::Validator do
+  it "reports invalid UTF-8 at each affected path without aborting validation" do
+    log = Sarif.parse(<<-JSON)
+      {"version":"2.1.0","runs":[{"tool":{"driver":{"name":"T"}},
+        "originalUriBaseIds":{"ROOT":{"uri":"file:///src/"}},
+        "invocations":[{"executionSuccessful":true}]}]}
+      JSON
+    run = log.runs!.first
+    run.tool.driver.guid = "bad\xff"
+    run.tool.driver.information_uri = "https://example.org/\xff"
+    run.invocations.not_nil!.first.start_time_utc = "2024-01-01\xff"
+    run.original_uri_base_ids.not_nil!["ROOT"].uri = "file:///\xff/"
+    Sarif::Validator.new.validate(log).errors.map(&.path).sort.should eq([
+      "$.runs[0].invocations[0].startTimeUtc",
+      "$.runs[0].originalUriBaseIds.ROOT.uri",
+      "$.runs[0].tool.driver.guid",
+      "$.runs[0].tool.driver.informationUri",
+    ])
+    log.find_locations_in_file("file:///\xff").should be_empty
+    Sarif::ReportingDescriptor.new("rule", guid: "bad\xff").valid?.should be_false
+  end
+
   it "rejects empty message fields and Markdown without plain text" do
     log = Sarif.parse(<<-JSON)
       {"version":"2.1.0","runs":[{"tool":{"driver":{"name":"T"}},
