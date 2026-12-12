@@ -9,6 +9,16 @@ module Sarif
   # (8, 9, a or b). Same pattern as the official sarif-schema-2.1.0.json.
   GUID_PATTERN = /\A[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}\z/
 
+  # Returns whether a string is a well-formed SARIF GUID.
+  def self.valid_guid?(value : String) : Bool
+    value.valid_encoding? && GUID_PATTERN.matches?(value)
+  end
+
+  # Checks for an absolute URI scheme without matching invalid UTF-8.
+  def self.absolute_uri?(value : String) : Bool
+    value.valid_encoding? && value.matches?(/\A[a-zA-Z][a-zA-Z0-9+\-.]*:/)
+  end
+
   # Whether `rank` is a value `result.rank` (§3.27.25) or
   # `reportingConfiguration.rank` (§3.50.4) may hold: 0.0 to 100.0 inclusive,
   # or -1.0, the "unknown" default that the schema (minimum -1.0) also allows

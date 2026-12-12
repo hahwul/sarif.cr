@@ -13,9 +13,7 @@ module Sarif
   # validator = Sarif::Validator.new(max_runs: 10, max_results: 1000, max_depth: 50)
   # ```
   class Validator
-    private GUID_PATTERN      = Sarif::GUID_PATTERN
     private TIMESTAMP_PATTERN = /\A(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:\d{2}))?\z/
-    private URI_PATTERN       = /\A[a-zA-Z][a-zA-Z0-9+\-.]*:/
 
     # The sentinel every index-valued property in the SARIF 2.1.0 schema uses
     # for "no referent": `ruleIndex`, `parentIndex`, `artifactLocation.index`
@@ -478,7 +476,7 @@ module Sarif
       guid = reference.try(&.guid)
       if rule_index && rule_index >= 0
         if descriptor = rules.try(&.[rule_index]?)
-          if guid && GUID_PATTERN.matches?(guid) &&
+          if guid && Sarif.valid_guid?(guid) &&
              descriptor.guid.try(&.compare(guid, case_insensitive: true)) != 0
             errors << ValidationError.new(
               "rule.guid '#{guid}' does not match rule at #{index_label} #{rule_index} ('#{descriptor.id}')",
@@ -492,7 +490,7 @@ module Sarif
             "#{path}.#{index_label}"
           )
         end
-      elsif guid && GUID_PATTERN.matches?(guid)
+      elsif guid && Sarif.valid_guid?(guid)
         if descriptor = rules.try(&.find { |rule| rule.guid.try(&.compare(guid, case_insensitive: true)) == 0 })
           validate_result_rule_ids(result, descriptor, "with GUID #{guid}", path, errors)
         else
@@ -991,6 +989,9 @@ module Sarif
 
     private def validate_artifact_location(location : ArtifactLocation?, run : Run, path : String, errors : Array(ValidationError))
       return unless location
+      if (uri = location.uri) && !uri.valid_encoding?
+        errors << ValidationError.new("Artifact URI must be valid UTF-8", "#{path}.uri")
+      end
       if index = location.index
         count = reference_count(run.artifacts, run.external_property_file_references.try(&.artifacts))
         validate_min(index, NO_INDEX, "#{path}.index", "index", errors)
@@ -1105,7 +1106,7 @@ module Sarif
 
     private def validate_guid(value : String?, path : String, errors : Array(ValidationError))
       return unless value
-      unless GUID_PATTERN.matches?(value)
+      unless Sarif.valid_guid?(value)
         errors << ValidationError.new(
           "Invalid GUID format: '#{value}'. Expected an RFC 4122 UUID (xxxxxxxx-xxxx-Mxxx-Nxxx-xxxxxxxxxxxx, M = 1-5, N = 8, 9, a or b)",
           path
@@ -1128,6 +1129,7 @@ module Sarif
     # §3.9 allows dates, minute precision, 24:00, leap seconds and arbitrary
     # fractional precision. Also accept RFC 3339 offsets for compatibility.
     private def parse_timestamp(value : String) : Tuple(Int64, Int32, String)?
+      return unless value.valid_encoding?
       return unless match = TIMESTAMP_PATTERN.match(value)
       date = Time.utc(match[1].to_i, match[2].to_i, match[3].to_i)
       hour = match[4]?.try(&.to_i) || 0
@@ -1169,7 +1171,7 @@ module Sarif
 
     private def validate_uri(value : String?, path : String, errors : Array(ValidationError))
       return unless value
-      unless URI_PATTERN.matches?(value)
+      unless Sarif.absolute_uri?(value)
         errors << ValidationError.new(
           "Invalid URI format: '#{value}'. Expected absolute URI with scheme",
           path
@@ -1188,7 +1190,8 @@ module Sarif
         entry_path = "#{path}.#{name}"
         validate_artifact_location(location, run, entry_path, errors)
         uri = location.uri
-        absolute = uri && URI_PATTERN.matches?(uri)
+        next if uri && !uri.valid_encoding?
+        absolute = uri && Sarif.absolute_uri?(uri)
         if uri && !absolute && location.uri_base_id.nil?
           errors << ValidationError.new("A relative uri in originalUriBaseIds requires a uriBaseId", entry_path)
         elsif (uri.nil? || absolute) && location.uri_base_id
@@ -1229,7 +1232,7 @@ module Sarif
             break
           end
           walk[name] = walk.size
-          name = location.uri.try { |u| URI_PATTERN.matches?(u) } ? nil : location.uri_base_id
+          name = location.uri.try { |u| Sarif.absolute_uri?(u) } ? nil : location.uri_base_id
         end
         done.concat(walk.keys)
       end

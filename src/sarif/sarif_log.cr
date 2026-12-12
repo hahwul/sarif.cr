@@ -157,7 +157,8 @@ module Sarif
     # location through its run's `originalUriBaseIds` (§3.14.14).
     def find_locations_in_file(uri : String) : Array(Location)
       locations = [] of Location
-      absolute = uri.matches?(/\A[a-zA-Z][a-zA-Z0-9+\-.]*:/)
+      return locations unless uri.valid_encoding?
+      absolute = Sarif.absolute_uri?(uri)
       runs.try &.each do |run|
         run.results.try &.each do |result|
           result.locations.try &.each do |loc|

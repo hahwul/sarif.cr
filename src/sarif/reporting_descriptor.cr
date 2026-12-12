@@ -73,7 +73,7 @@ module Sarif
 
     def valid? : Bool
       return false if id.empty?
-      if (g = guid) && !g.matches?(GUID_PATTERN)
+      if (g = guid) && !Sarif.valid_guid?(g)
         return false
       end
       if (config = default_configuration) && (rank = config.rank) && !Sarif.valid_rank?(rank)
