@@ -35,6 +35,11 @@ log = Sarif::Builder.build do |b|
   end
 end
 
+if ARGV.includes?("--json")
+  puts log.to_json
+  exit
+end
+
 puts "--- Built SARIF log ---"
 puts "Schema     : #{log.schema}"
 puts "Version    : #{log.version}"

@@ -135,9 +135,9 @@ module Sarif
 
       validate_tool(run.tool, run, "#{path}.tool", errors,
         allow_external_driver: !run.external_property_file_references.try(&.driver).nil?)
-      {% for field in %w(taxonomies translations policies) %}
-        run.{{field.id}}.try &.each_with_index do |component, i|
-          validate_tool_component(component, run, "#{path}.{{field.id}}[#{i}]", errors)
+      {% for field in %w[taxonomies translations policies] %}
+        run.{{ field.id }}.try &.each_with_index do |component, i|
+          validate_tool_component(component, run, "#{path}.{{ field.id }}[#{i}]", errors)
         end
       {% end %}
       if sequences = run.newline_sequences
@@ -325,7 +325,7 @@ module Sarif
       validate_message(result.message, "#{path}.message", errors, label: "Result message") do |id|
         reference = result.rule.try(&.tool_component)
         component = run.tool_component_for(reference)
-        next nil if tool_component_pending?(run, reference, component)
+        next if tool_component_pending?(run, reference, component)
         result.resolve_rule(run).try(&.message_strings).try(&.[id]?) ||
           component.try(&.global_message_strings).try(&.[id]?)
       end
@@ -714,8 +714,8 @@ module Sarif
         )
       end
 
-      {% for field in %w(executable_location working_directory stdin stdout stderr stdout_stderr) %}
-        validate_artifact_location(inv.{{field.id}}, run, "#{path}." + {{field.camelcase(lower: true)}}, errors)
+      {% for field in %w[executable_location working_directory stdin stdout stderr stdout_stderr] %}
+        validate_artifact_location(inv.{{ field.id }}, run, "#{path}." + {{ field.camelcase(lower: true) }}, errors)
       {% end %}
       inv.response_files.try &.each_with_index do |location, i|
         validate_artifact_location(location, run, "#{path}.responseFiles[#{i}]", errors)
@@ -750,7 +750,7 @@ module Sarif
         reference = notif.descriptor
         component_reference = reference.try(&.tool_component)
         component = run.tool_component_for(component_reference)
-        next nil if tool_component_pending?(run, component_reference, component)
+        next if tool_component_pending?(run, component_reference, component)
         # §3.52.3 lookup, then the same id fallback `Result#resolve_rule` uses
         # (sarif-sdk style descriptors carry only an id).
         descriptor = reference.try { |ref| run.resolve_notification_reference(ref) } ||
@@ -1139,12 +1139,7 @@ module Sarif
       return if hour > 24 || minute > 59 || second > 60
       return if hour == 24 && (minute != 0 || second != 0 || !fraction.empty?)
 
-      offset = 0
-      if (zone = match[8]?) && zone != "Z"
-        offset_hour, offset_minute = zone[1, 2].to_i, zone[4, 2].to_i
-        return if match[6]?.nil? || offset_hour > 23 || offset_minute > 59
-        offset = (offset_hour * 60 + offset_minute) * (zone.starts_with?('-') ? -1 : 1)
-      end
+      return unless offset = timestamp_offset(match[8]?, match[6]?)
 
       # Compare leap seconds after :59 fractions and before the next minute.
       # Fractions compare as strings once trailing zeroes are removed.
@@ -1152,6 +1147,15 @@ module Sarif
       {seconds, second == 60 ? 1 : 0, fraction}
     rescue ArgumentError
       nil
+    end
+
+    # Numeric offsets are an RFC 3339 extension and require seconds.
+    private def timestamp_offset(zone : String?, seconds : String?) : Int32?
+      return 0 if zone.nil? || zone == "Z"
+      return unless seconds
+      hour, minute = zone[1, 2].to_i, zone[4, 2].to_i
+      return if hour > 23 || minute > 59
+      (hour * 60 + minute) * (zone.starts_with?('-') ? -1 : 1)
     end
 
     # Reports an enum-valued property whose input string was outside the SARIF
@@ -1314,7 +1318,7 @@ module Sarif
       # Bound recursion through node.children so a malformed SARIF graph
       # with arbitrarily deep child chains can't blow the call stack.
       unless check_depth!(path, depth, errors)
-        references.try { |refs| refs.complete = false }
+        references.try(&.complete=(false))
         return
       end
 

@@ -9,7 +9,11 @@ module Sarif
 
     def initialize(@inline : Array(ExternalProperties)?, @base_uri : String?,
                    @loader : Proc(String, ExternalProperties))
-      @inline_by_guid = (@inline || [] of ExternalProperties).select(&.guid).group_by { |entry| entry.guid.not_nil!.downcase }
+      @inline_by_guid = {} of String => Array(ExternalProperties)
+      @inline.try &.each do |entry|
+        next unless guid = entry.guid
+        (@inline_by_guid[guid.downcase] ||= [] of ExternalProperties) << entry
+      end
     end
 
     def resolve(source : Run, path : String) : Run
@@ -18,11 +22,11 @@ module Sarif
       path = "#{path}.externalPropertyFileReferences"
       run.tool = source.tool.dup
 
-      {% for property in %w(artifacts addresses graphs invocations logical_locations policies results taxonomies thread_flow_locations translations web_requests web_responses extensions) %}
-        if references = refs.{{property.id}}
-          field_path = "#{path}." + {{property.camelcase(lower: true)}}
+      {% for property in %w[artifacts addresses graphs invocations logical_locations policies results taxonomies thread_flow_locations translations web_requests web_responses extensions] %}
+        if references = refs.{{ property.id }}
+          field_path = "#{path}." + {{ property.camelcase(lower: true) }}
           {% owner = property == "extensions" ? "run.tool".id : "run".id %}
-          entries = {{owner}}.{{property.id}}.try(&.dup)
+          entries = {{ owner }}.{{ property.id }}.try(&.dup)
           seen = Set(String | ExternalProperties).new
           references.each_with_index do |ref, i|
             ref_path = "#{field_path}[#{i}]"
@@ -30,29 +34,29 @@ module Sarif
             unless seen.add?(external.guid.try(&.downcase) || external)
               raise Error.new("#{ref_path} repeats the same external properties")
             end
-            values = external.{{property.id}}
+            values = external.{{ property.id }}
             unless values
-              raise Error.new("#{ref_path} points to a document without " + {{property.camelcase(lower: true)}})
+              raise Error.new("#{ref_path} points to a document without " + {{ property.camelcase(lower: true) }})
             end
             if (count = ref.item_count) && count != -1 && count != values.size
               raise Error.new("#{ref_path}.itemCount is #{count}, but the external array contains #{values.size} item(s)")
             end
             entries = entries ? entries.concat(values) : values.dup
             # The next part can name its file by an index populated here.
-            {{owner}}.{{property.id}} = entries
+            {{ owner }}.{{ property.id }} = entries
           end
         end
       {% end %}
 
       {% for property, target in {conversion: "run.conversion", externalized_properties: "run.properties", driver: "run.tool.driver"} %}
-        if ref = refs.{{property.id}}
-          field_path = "#{path}." + {{property.stringify.camelcase(lower: true)}}
+        if ref = refs.{{ property.id }}
+          field_path = "#{path}." + {{ property.stringify.camelcase(lower: true) }}
           if ref.item_count
             raise Error.new("#{field_path}.itemCount must be absent for an object-valued property")
           end
           external = load(ref, run, field_path)
-          value = external.{{property.id}} || raise Error.new("#{field_path} points to a document without " + {{property.stringify.camelcase(lower: true)}})
-          {{target.id}} = value
+          value = external.{{ property.id }} || raise Error.new("#{field_path} points to a document without " + {{ property.stringify.camelcase(lower: true) }})
+          {{ target.id }} = value
         end
       {% end %}
 
