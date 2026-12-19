@@ -152,6 +152,22 @@ describe Sarif::SarifLog do
     restored.runs![1].tool.driver.name.should eq("Tool2")
   end
 
+  it "filters and counts rule references across empty runs in source order" do
+    tool = Sarif::Tool.new(driver: Sarif::ToolComponent.new(name: "Tool"))
+    first = Sarif::Result.new(message: Sarif::Message.new(text: "first"), rule_id: "R")
+    last = Sarif::Result.new(message: Sarif::Message.new(text: "last"),
+      rule: Sarif::ReportingDescriptorReference.new(id: "R"))
+    other = Sarif::Result.new(message: Sarif::Message.new(text: "no rule"))
+    log = Sarif::SarifLog.new(runs: [
+      Sarif::Run.new(tool: tool, results: [first, other]),
+      Sarif::Run.new(tool: tool),
+      Sarif::Run.new(tool: tool, results: [last]),
+    ])
+    log.results_by_rule_id("R").should eq([first, last])
+    log.result_counts_by_rule_id.should eq({"R" => 2})
+    log.all_results.should eq([first, other, last])
+  end
+
   describe "#find_results" do
     it "filters across runs with multiple criteria" do
       log = Sarif::SarifLog.new(
