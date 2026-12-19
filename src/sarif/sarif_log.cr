@@ -113,7 +113,14 @@ module Sarif
 
     # Returns all results from all runs, flattened into a single array.
     def all_results : Array(Result)
-      find_results
+      return [] of Result unless runs = self.runs
+
+      # Unfiltered results have a known total size. Copy each run in bulk
+      # and keep the returned array independent of the run arrays.
+      total = runs.sum { |run| run.results.try(&.size) || 0 }
+      results = Array(Result).new(total)
+      runs.each { |run| run.results.try { |items| results.concat(items) } }
+      results
     end
 
     # Returns results matching the given severity level across all runs.
@@ -132,6 +139,8 @@ module Sarif
     # All provided criteria must match (AND logic). Omitted criteria are ignored.
     def find_results(rule_id : String? = nil, level : Level? = nil,
                      kind : ResultKind? = nil) : Array(Result)
+      return all_results unless rule_id || level || kind
+
       matched = [] of Result
       runs.try &.each do |run|
         run.results.try &.each do |r|
