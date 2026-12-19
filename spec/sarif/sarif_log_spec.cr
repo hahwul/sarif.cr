@@ -168,6 +168,18 @@ describe Sarif::SarifLog do
     log.all_results.should eq([first, other, last])
   end
 
+  it "returns independent arrays for unfiltered queries, including a single nonempty run" do
+    tool = Sarif::Tool.new(driver: Sarif::ToolComponent.new(name: "Tool"))
+    item = Sarif::Result.new(message: Sarif::Message.new(text: "item"))
+    run = Sarif::Run.new(tool: tool, results: [item])
+    log = Sarif::SarifLog.new(runs: [run])
+    log.all_results.clear
+    log.find_results.pop.should eq(item)
+    run.results.should eq([item])
+    Sarif::SarifLog.new(runs: nil).find_results.should be_empty
+    Sarif::SarifLog.new(runs: [] of Sarif::Run).all_results.should be_empty
+  end
+
   describe "#find_results" do
     it "filters across runs with multiple criteria" do
       log = Sarif::SarifLog.new(
