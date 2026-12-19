@@ -113,25 +113,19 @@ module Sarif
 
     # Returns all results from all runs, flattened into a single array.
     def all_results : Array(Result)
-      runs.try(&.flat_map { |run| run.results || [] of Result }) || [] of Result
+      find_results
     end
 
     # Returns results matching the given severity level across all runs.
     # The effective level is resolved against each result's own run so that
     # rule `defaultConfiguration.level` inheritance is honored.
     def results_by_level(level : Level) : Array(Result)
-      matched = [] of Result
-      runs.try &.each do |run|
-        run.results.try &.each do |r|
-          matched << r if r.effective_level(run) == level
-        end
-      end
-      matched
+      find_results(level: level)
     end
 
     # Returns results matching the given rule ID across all runs.
     def results_by_rule_id(rule_id : String) : Array(Result)
-      all_results.select { |r| r.effective_rule_id == rule_id }
+      find_results(rule_id: rule_id)
     end
 
     # Filters results by multiple criteria simultaneously.
@@ -193,9 +187,11 @@ module Sarif
     # Returns a hash mapping each rule ID to the count of results for that rule.
     def result_counts_by_rule_id : Hash(String, Int32)
       counts = {} of String => Int32
-      all_results.each do |r|
-        if rid = r.effective_rule_id
-          counts[rid] = (counts[rid]? || 0) + 1
+      runs.try &.each do |run|
+        run.results.try &.each do |r|
+          if rid = r.effective_rule_id
+            counts[rid] = (counts[rid]? || 0) + 1
+          end
         end
       end
       counts
