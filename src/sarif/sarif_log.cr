@@ -166,7 +166,10 @@ module Sarif
         run.results.try &.each do |result|
           result.locations.try &.each do |loc|
             next unless artifact_loc = loc.physical_location.try(&.artifact_location)
-            if location_uri(run, artifact_loc) == uri || (absolute && run.resolve_artifact_uri(artifact_loc) == uri)
+            next unless target = location_target(run, artifact_loc)
+            # Without a base ID, resolution can only return the original URI
+            # or nil. Avoid parsing every unrelated URI for an absolute query.
+            if target.uri == uri || (absolute && target.uri_base_id && run.resolve_artifact_uri(artifact_loc) == uri)
               locations << loc
             end
           end
@@ -175,9 +178,10 @@ module Sarif
       locations
     end
 
-    private def location_uri(run : Run, artifact_loc : ArtifactLocation) : String?
-      artifact_loc.uri || artifact_loc.index.try do |idx|
-        run.artifacts.try(&.[idx]?).try(&.location).try(&.uri) if idx >= 0
+    private def location_target(run : Run, artifact_loc : ArtifactLocation) : ArtifactLocation?
+      return artifact_loc if artifact_loc.uri
+      if (idx = artifact_loc.index) && idx >= 0
+        run.artifacts.try(&.[idx]?).try(&.location)
       end
     end
 

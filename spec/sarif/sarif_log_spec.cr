@@ -206,6 +206,23 @@ describe Sarif::SarifLog do
   end
 
   describe "#find_locations_in_file" do
+    it "uses direct and indexed base IDs only when the URI comes from that location" do
+      log = Sarif.parse(<<-JSON)
+        {"version":"2.1.0","runs":[{"tool":{"driver":{"name":"T"}},
+          "originalUriBaseIds":{"ROOT":{"uri":"file:///repo/"}},
+          "artifacts":[{"location":{"uri":"a.cr","uriBaseId":"ROOT"}}],
+          "results":[{"message":{"text":"m"},"locations":[
+            {"physicalLocation":{"artifactLocation":{"uri":"a.cr"}}},
+            {"physicalLocation":{"artifactLocation":{"uri":"file:///repo/a.cr"}}},
+            {"physicalLocation":{"artifactLocation":{"uri":"a.cr","uriBaseId":"ROOT"}}},
+            {"physicalLocation":{"artifactLocation":{"index":0}}},
+            {"physicalLocation":{"artifactLocation":{"index":-1}}}
+          ]}]}]}
+        JSON
+      log.find_locations_in_file("file:///repo/a.cr").size.should eq(3)
+      log.find_locations_in_file("a.cr").size.should eq(3)
+    end
+
     it "finds locations by file URI" do
       log = Sarif::SarifLog.new(
         runs: [
