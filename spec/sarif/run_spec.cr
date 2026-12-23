@@ -28,6 +28,16 @@ describe Sarif::Run do
     run.original_uri_base_ids.not_nil!["ROOT"] = Sarif::ArtifactLocation.new(uri: "root/", uri_base_id: "SOURCE")
     run.resolve_artifact_uri(Sarif::ArtifactLocation.new(index: 0)).should be_nil
   end
+  it "recognizes only complete parent segments in artifact paths" do
+    run = Sarif::Run.from_json(%({"tool":{"driver":{"name":"T"}}}))
+    %w[.. .%2E/x a/%2e%2E a/%2E./b].each do |path|
+      run.resolve_artifact_uri(Sarif::ArtifactLocation.new(uri: path)).should be_nil
+    end
+    %w[... ..file a/file%2e. file?q=/../].each do |path|
+      run.resolve_artifact_uri(Sarif::ArtifactLocation.new(uri: path)).should eq(path)
+    end
+  end
+
   it "treats an oversized port in an artifact URI as unresolved" do
     run = Sarif::Run.from_json(%({"tool":{"driver":{"name":"T"}}}))
     location = Sarif::ArtifactLocation.new(uri: "https://example.invalid:9999999999/src.cr")

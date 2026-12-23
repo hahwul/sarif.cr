@@ -216,7 +216,7 @@ module Sarif
 
       uri = URI.parse(value)
       # §3.10.2 prohibits normalizing parent-directory segments during resolution.
-      return if uri.path.split('/').any? { |segment| segment.gsub(/%2e/i, ".") == ".." }
+      return if uri.path.matches?(PARENT_SEGMENT)
       uri
     rescue URI::Error | OverflowError
       nil

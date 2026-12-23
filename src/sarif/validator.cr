@@ -1210,7 +1210,7 @@ module Sarif
             errors << ValidationError.new("originalUriBaseIds uri '#{uri}' must not have a query or fragment", "#{entry_path}.uri")
           end
           # %2E is an encoded "." (RFC 3986 §2.3, §6.2.2.2).
-          if uri.split('/').any? { |seg| seg.gsub(/%2e/i, ".") == ".." }
+          if uri.matches?(PARENT_SEGMENT)
             errors << ValidationError.new("originalUriBaseIds uri '#{uri}' must not contain '..' segments", "#{entry_path}.uri")
           end
         end

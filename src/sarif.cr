@@ -19,6 +19,10 @@ module Sarif
     value.valid_encoding? && value.matches?(/\A[a-zA-Z][a-zA-Z0-9+\-.]*:/)
   end
 
+  # Match an entire parent segment, including mixed literal and encoded
+  # dots (RFC 3986 §2.3). Callers check UTF-8 before matching.
+  PARENT_SEGMENT = /(?:\A|\/)(?:\.|%2[eE]){2}(?:\/|\z)/
+
   # Whether `rank` is a value `result.rank` (§3.27.25) or
   # `reportingConfiguration.rank` (§3.50.4) may hold: 0.0 to 100.0 inclusive,
   # or -1.0, the "unknown" default that the schema (minimum -1.0) also allows
