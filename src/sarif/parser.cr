@@ -19,8 +19,8 @@ module Sarif
     parse_json(json)
   rescue ex : Sarif::Error
     raise ex
-  rescue ex : JSON::ParseException | JSON::SerializableError
-    raise Error.new("Failed to parse SARIF JSON: #{ex.message}")
+  rescue ex : JSON::ParseException | JSON::SerializableError | InvalidByteSequenceError
+    raise Error.new("Failed to parse SARIF JSON: #{ex.message}", cause: ex)
   end
 
   # Streams and parses a SARIF JSON document from the given IO.
@@ -34,8 +34,8 @@ module Sarif
     parse_json(max_size ? read_capped(io, max_size, "Input") : io)
   rescue ex : Sarif::Error
     raise ex
-  rescue ex : JSON::ParseException | JSON::SerializableError
-    raise Error.new("Failed to parse SARIF JSON: #{ex.message}")
+  rescue ex : JSON::ParseException | JSON::SerializableError | InvalidByteSequenceError
+    raise Error.new("Failed to parse SARIF JSON: #{ex.message}", cause: ex)
   end
 
   # Reads and parses a SARIF file from the given path.
@@ -63,16 +63,16 @@ module Sarif
       check_size!(io.info.size, max_size, "File")
       log
     end
-  rescue File::NotFoundError
-    raise Error.new("File not found: #{path}")
-  rescue File::AccessDeniedError
-    raise Error.new("Permission denied: #{path}")
+  rescue ex : File::NotFoundError
+    raise Error.new("File not found: #{path}", cause: ex)
+  rescue ex : File::AccessDeniedError
+    raise Error.new("Permission denied: #{path}", cause: ex)
   rescue ex : Sarif::Error
     raise ex
-  rescue ex : JSON::ParseException | JSON::SerializableError
-    raise Error.new("Failed to parse SARIF file '#{path}': #{ex.message}")
+  rescue ex : JSON::ParseException | JSON::SerializableError | InvalidByteSequenceError
+    raise Error.new("Failed to parse SARIF file '#{path}': #{ex.message}", cause: ex)
   rescue ex : IO::Error
-    raise Error.new("Failed to read SARIF file '#{path}': #{ex.message}")
+    raise Error.new("Failed to read SARIF file '#{path}': #{ex.message}", cause: ex)
   end
 
   # Parses and validates a SARIF JSON string. Raises `ParseError` on validation failure.
@@ -110,6 +110,10 @@ module Sarif
   end
 
   private def self.parse_json(input : String | IO) : SarifLog
+    # The String lexer can pass malformed bytes through in quoted values.
+    if input.is_a?(String) && !input.valid_encoding?
+      raise Error.new("Failed to parse SARIF JSON: invalid UTF-8")
+    end
     SarifLog.from_json(input)
   end
 

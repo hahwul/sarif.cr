@@ -473,3 +473,32 @@ describe "SARIF byte limit boundaries" do
     io.pos.should eq(0)
   end
 end
+
+describe "Malformed SARIF encoding" do
+  it "reports a domain error across string, stream, and file inputs" do
+    raw = %({"version":"2.1.\xff","runs":[]})
+    expect_raises(Sarif::Error, /Failed to parse/) { Sarif.parse(raw) }
+    {nil, raw.bytesize.to_i64}.each do |limit|
+      io = IO::Memory.new(raw)
+      expect_raises(Sarif::Error, /Failed to parse/) { Sarif.parse(io, max_size: limit) }
+      io.closed?.should be_false
+    end
+    file = File.tempfile("report") { |io| io << raw }
+    begin
+      expect_raises(Sarif::Error, /Failed to parse/) { Sarif.from_file(file.path) }
+    ensure
+      file.delete
+    end
+  end
+end
+
+describe "SARIF error context" do
+  it "retains causes for decoder failures and missing files" do
+    {"{", IO::Memory.new("{")}.each do |input|
+      error = expect_raises(Sarif::Error) { Sarif.parse(input) }
+      error.cause.should be_a(JSON::ParseException)
+    end
+    error = expect_raises(Sarif::Error) { Sarif.from_file(File.tempname("missing-sarif")) }
+    error.cause.should be_a(File::NotFoundError)
+  end
+end
