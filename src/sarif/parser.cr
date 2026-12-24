@@ -45,13 +45,23 @@ module Sarif
   # outside the caller's trust boundary (e.g. CI artifacts uploaded by
   # third parties), pass `max_size: Sarif::DEFAULT_MAX_SIZE`.
   def self.from_file(path : String, *, max_size : Int64? = nil) : SarifLog
-    if max_size
-      check_size!(File.size(path).to_i64, max_size, "File")
-    end
+    check_size!(0_i64, max_size, "File")
     File.open(path) do |io|
-      # A regular file is streamed once its size passed the check. A FIFO or
-      # device reports no meaningful size, so it is read under the cap.
-      parse_json(max_size && !io.info.file? ? read_capped(io, max_size, "File") : io)
+      next parse_json(io) unless max_size
+
+      # Check the opened file and bound the stream as well. A regular file
+      # can grow while parsing, and a FIFO has no meaningful size.
+      info = io.info
+      next parse_json(read_capped(io, max_size, "File")) unless info.file?
+
+      check_size!(info.size, max_size, "File")
+      limited = IO::Sized.new(io, max_size)
+      log = parse_json(limited)
+      if limited.read_remaining.zero? && io.read_byte
+        raise Error.new("File exceeds maximum allowed size of #{max_size} bytes")
+      end
+      check_size!(io.info.size, max_size, "File")
+      log
     end
   rescue File::NotFoundError
     raise Error.new("File not found: #{path}")
@@ -90,6 +100,7 @@ module Sarif
   # Reads at most one byte past the cap, so an endless or oversized stream is
   # rejected without being buffered whole.
   private def self.read_capped(io : IO, max_size : Int64, label : String) : IO
+    check_size!(0_i64, max_size, label)
     buffer = IO::Memory.new
     IO.copy(io, buffer, max_size.clamp(0_i64, Int64::MAX - 1) + 1)
     if buffer.size > max_size

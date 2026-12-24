@@ -451,3 +451,25 @@ describe "Sarif.parse with a UTF-8 BOM (RFC 8259 §8.1)" do
     expect_raises(Sarif::Error) { Sarif.parse(%( \uFEFF{"version": "2.1.0", "runs": []})) }
   end
 end
+
+describe "SARIF byte limit boundaries" do
+  it "accepts an exact file budget including the UTF-8 BOM" do
+    json = "\u{FEFF}" + %({"version":"2.1.0","runs":[]})
+    tmp = File.tempfile("sarif", ".json") { |io| io << json }
+    begin
+      Sarif.from_file(tmp.path, max_size: json.bytesize.to_i64).runs!.should be_empty
+      Sarif.from_file(tmp.path, max_size: Int64::MAX).runs!.should be_empty
+      expect_raises(Sarif::Error, /exceeds maximum allowed size/) do
+        Sarif.from_file(tmp.path, max_size: json.bytesize.to_i64 - 1)
+      end
+    ensure
+      tmp.delete
+    end
+  end
+
+  it "does not advance a stream when the configured size is negative" do
+    io = IO::Memory.new("{}")
+    expect_raises(Sarif::Error, /exceeds maximum allowed size/) { Sarif.parse(io, max_size: -1_i64) }
+    io.pos.should eq(0)
+  end
+end
