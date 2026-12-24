@@ -608,11 +608,13 @@ module Sarif
         end
       end
 
-      strings = [message.text, message.markdown]
-      if (id = message.id) && (looked_up = yield id)
-        strings << looked_up.text << looked_up.markdown
+      looked_up = message.id.try { |id| yield id }
+      max = nil
+      {message.text, message.markdown, looked_up.try(&.text), looked_up.try(&.markdown)}.each do |text|
+        if text && (index = max_placeholder(text))
+          max = index if max.nil? || index > max
+        end
       end
-      max = strings.compact_map { |str| str.try { |text| max_placeholder(text) } }.max?
       return unless max
       count = message.arguments.try(&.size) || 0
       return if max < count
