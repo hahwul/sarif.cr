@@ -26,6 +26,11 @@ module Sarif
     @[JSON::Field(key: "properties")]
     property properties : PropertyBag? = nil
 
+    # Keep captured payloads and extension properties out of diagnostics.
+    def inspect(io : IO) : Nil
+      io << "Sarif::WebResponse(status_code: " << @status_code.inspect << ")"
+    end
+
     def initialize(@index : Int32? = nil, @protocol : String? = nil,
                    @version : String? = nil, @status_code : Int32? = nil,
                    @reason_phrase : String? = nil, @headers : Hash(String, String)? = nil,

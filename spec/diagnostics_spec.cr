@@ -11,3 +11,16 @@ describe "SARIF diagnostics" do
     end
   end
 end
+
+describe "SARIF HTTP diagnostics" do
+  it "reports only numeric identifiers and status codes" do
+    request = Sarif::WebRequest.new(index: 1, target: "private-url", headers: {"Cookie" => "private-cookie"})
+    response = Sarif::WebResponse.new(status_code: 201, headers: {"Set-Cookie" => "private-cookie"})
+    request.inspect.should contain("index: 1")
+    response.inspect.should contain("status_code: 201")
+    {request, response}.each do |message|
+      [message].inspect.should_not contain("private-")
+      message.to_json.should contain("private-cookie")
+    end
+  end
+end
