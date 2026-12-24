@@ -491,3 +491,14 @@ describe "Malformed SARIF encoding" do
     end
   end
 end
+
+describe "SARIF error context" do
+  it "retains causes for decoder failures and missing files" do
+    {"{", IO::Memory.new("{")}.each do |input|
+      error = expect_raises(Sarif::Error) { Sarif.parse(input) }
+      error.cause.should be_a(JSON::ParseException)
+    end
+    error = expect_raises(Sarif::Error) { Sarif.from_file(File.tempname("missing-sarif")) }
+    error.cause.should be_a(File::NotFoundError)
+  end
+end
