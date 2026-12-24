@@ -608,11 +608,13 @@ module Sarif
         end
       end
 
-      strings = [message.text, message.markdown]
-      if (id = message.id) && (looked_up = yield id)
-        strings << looked_up.text << looked_up.markdown
+      looked_up = message.id.try { |id| yield id }
+      max = nil
+      {message.text, message.markdown, looked_up.try(&.text), looked_up.try(&.markdown)}.each do |text|
+        if text && (index = max_placeholder(text))
+          max = index if max.nil? || index > max
+        end
       end
-      max = strings.compact_map { |str| str.try { |text| max_placeholder(text) } }.max?
       return unless max
       count = message.arguments.try(&.size) || 0
       return if max < count
@@ -1228,6 +1230,7 @@ module Sarif
       loops = Set(String).new
       done = Set(String).new
       base_ids.each_key do |start|
+        next if done.includes?(start)
         walk = {} of String => Int32 # name => position in this walk
         name = start
         while name && !done.includes?(name) && (location = base_ids[name]?)
@@ -1238,7 +1241,7 @@ module Sarif
           walk[name] = walk.size
           name = location.uri.try { |u| Sarif.absolute_uri?(u) } ? nil : location.uri_base_id
         end
-        done.concat(walk.keys)
+        walk.each_key { |member| done << member }
       end
       loops
     end
