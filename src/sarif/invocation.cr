@@ -79,6 +79,11 @@ module Sarif
     @[JSON::Field(key: "properties")]
     property properties : PropertyBag? = nil
 
+    # Keep captured payloads and extension properties out of diagnostics.
+    def inspect(io : IO) : Nil
+      io << "Sarif::Invocation(execution_successful: " << @execution_successful << ")"
+    end
+
     def initialize(@execution_successful : Bool, @command_line : String? = nil,
                    @arguments : Array(String)? = nil, @start_time_utc : String? = nil,
                    @end_time_utc : String? = nil, @exit_code : Int32? = nil,
