@@ -1230,6 +1230,7 @@ module Sarif
       loops = Set(String).new
       done = Set(String).new
       base_ids.each_key do |start|
+        next if done.includes?(start)
         walk = {} of String => Int32 # name => position in this walk
         name = start
         while name && !done.includes?(name) && (location = base_ids[name]?)
@@ -1240,7 +1241,7 @@ module Sarif
           walk[name] = walk.size
           name = location.uri.try { |u| Sarif.absolute_uri?(u) } ? nil : location.uri_base_id
         end
-        done.concat(walk.keys)
+        walk.each_key { |member| done << member }
       end
       loops
     end
