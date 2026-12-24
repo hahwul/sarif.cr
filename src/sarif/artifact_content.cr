@@ -13,6 +13,11 @@ module Sarif
     @[JSON::Field(key: "properties")]
     property properties : PropertyBag? = nil
 
+    # Keep captured payloads and extension properties out of diagnostics.
+    def inspect(io : IO) : Nil
+      io << "Sarif::ArtifactContent([REDACTED])"
+    end
+
     def initialize(@text : String? = nil, @binary : String? = nil,
                    @rendered : MultiformatMessageString? = nil,
                    @properties : PropertyBag? = nil)
