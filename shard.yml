@@ -1,5 +1,5 @@
 name: sarif
-version: 0.2.0
+version: 0.3.0
 description: |
   A Crystal implementation of the Static Analysis Results Interchange
   Format (SARIF). Parses, validates, and serializes SARIF 2.1.0 log files

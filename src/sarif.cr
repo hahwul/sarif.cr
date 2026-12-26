@@ -2,7 +2,7 @@ require "json"
 require "uri"
 
 module Sarif
-  VERSION = "0.2.0"
+  VERSION = "0.3.0"
 
   # A GUID-valued string (SARIF 2.1.0 §3.5.3): an RFC 4122 UUID, whose third
   # group starts with the version (1-5) and fourth group with the variant
