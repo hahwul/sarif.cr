@@ -133,3 +133,4 @@ find	deep	64	0
 find	deep	256	0
 find	sibling	4	0
 find	sibling	16	0
+find	sibling	64	0
