@@ -1,2 +1,3 @@
 # operation	fixture	scale	crc32
 counts	same	8	512420798
+counts	same	64	4216598314
