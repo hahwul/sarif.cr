@@ -36,6 +36,10 @@ private def measure(&)
 end
 
 private def run_case(op, fixture, size)
+  if op.in?({"nested-id", "nested-level", "nested-count", "nested-errors", "nested-find"})
+    return run_batch_case(op, fixture, size)
+  end
+
   if op.in?({"match", "find", "direct", "reference", "severity"})
     return run_extended_case(op, fixture, size)
   end
@@ -89,6 +93,36 @@ private def run_extended_case(op, fixture, size)
   when "reference" then measure { nested.resolve_rule(run).try(&.id) }
   when "severity"  then measure { result.effective_level(run) }
   else                  raise "Unknown operation"
+  end
+end
+
+private def run_batch_case(op, fixture, size)
+  rules = Array.new(48) do |i|
+    config = Sarif::ReportingConfiguration.new(level: i.even? ? Sarif::Level::Warning : Sarif::Level::Error)
+    Sarif::ReportingDescriptor.new("R#{i}", default_configuration: config)
+  end
+  tool = Sarif::Tool.new(Sarif::ToolComponent.new("Example", rules: rules))
+  results = Array.new(size) do |i|
+    index = 40 + i % 8
+    msg = Sarif::Message.new("hit")
+    id = "R#{index}"
+    case fixture
+    when "by-id"         then Sarif::Result.new(msg, rule: Sarif::ReportingDescriptorReference.new(id: id))
+    when "by-index"      then Sarif::Result.new(msg, rule: Sarif::ReportingDescriptorReference.new(index: index))
+    when "default-id"    then Sarif::Result.new(msg, rule_id: id, rule: Sarif::ReportingDescriptorReference.new)
+    when "default-index" then Sarif::Result.new(msg, rule_index: index, rule: Sarif::ReportingDescriptorReference.new)
+    when "unresolved"    then Sarif::Result.new(msg, rule: Sarif::ReportingDescriptorReference.new(id: "Other"))
+    else                      raise "Unknown reference"
+    end
+  end
+  run = Sarif::Run.new(tool, results)
+  case op
+  when "nested-id"     then measure { results.map { |r| r.resolve_rule(run).try(&.id) } }
+  when "nested-level"  then measure { results.map { |r| r.effective_level(run) } }
+  when "nested-count"  then measure { run.result_counts_by_level }
+  when "nested-errors" then measure { run.results_by_level(Sarif::Level::Error).size }
+  when "nested-find"   then measure { run.find_results(level: Sarif::Level::Warning).size }
+  else                      raise "Unknown operation"
   end
 end
 
