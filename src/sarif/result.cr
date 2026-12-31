@@ -177,7 +177,7 @@ module Sarif
     def resolve_rule(run : Run) : ReportingDescriptor?
       # Without a nested reference the driver is implicit. Preserve the
       # index-first lookup and the ID fallback without constructing a reference.
-      unless rule
+      unless reference = rule
         driver = run.tool.driver? || return
         if (index = rule_index) && index >= 0
           if descriptor = driver.rules.try(&.[index]?)
@@ -187,12 +187,9 @@ module Sarif
         return rule_id.try { |id| driver.find_rule(id) }
       end
 
-      lookup_rule(run, ReportingDescriptorReference.new(
-        id: rule.try(&.id) || rule_id,
-        index: rule.try(&.index) || rule_index,
-        guid: rule.try(&.guid),
-        tool_component: rule.try(&.tool_component)
-      ))
+      # Pass the result defaults separately. The nested reference may be
+      # shared with another result and must never be modified.
+      lookup_rule(run, reference, rule_id, rule_index)
     end
 
     # `Run#resolve_rule_reference` (§3.52.3: `index`, then `guid`), else the
@@ -205,11 +202,12 @@ module Sarif
     # §3.49.3), many producers emit only `ruleId` (the case §3.27.7 NOTE 2
     # describes), and producers such as the sarif-sdk write configuration
     # overrides whose `descriptor` carries only an `id`.
-    private def lookup_rule(run : Run, reference : ReportingDescriptorReference) : ReportingDescriptor?
-      if descriptor = run.resolve_rule_reference(reference)
+    private def lookup_rule(run : Run, reference : ReportingDescriptorReference,
+                            default_id : String? = nil, default_index : Int32? = nil) : ReportingDescriptor?
+      if descriptor = run.resolve_rule_reference(reference, default_index: default_index)
         return descriptor
       end
-      return unless rid = reference.id
+      return unless rid = reference.id || default_id
       run.tool_component_for(reference.tool_component).try &.find_rule(rid)
     end
 

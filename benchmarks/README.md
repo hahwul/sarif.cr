@@ -25,3 +25,5 @@ Rule lookup cases vary the descriptor count and the relationship of a reference 
 Use `--fixed` to run exactly 100 operations per case in a single batch.
 This mode reports the mean per operation and is intended for whole-process measurements.
 Without that flag the runner uses warmed batches as described above.
+
+Nested reference cases check resolved IDs, levels, counts and filters for explicit and inherited reference fields. Scale counts results in one run.

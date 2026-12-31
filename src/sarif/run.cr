@@ -172,7 +172,9 @@ module Sarif
       end
 
       def for_result(result : Result) : Level
-        if (cache = @cache) && (id = result.rule_id) && !result.rule && !result.rule_index &&
+        ref = result.rule
+        if (cache = @cache) && !result.rule_index && !ref.try(&.index) && !ref.try(&.guid) &&
+           !ref.try(&.tool_component) && (id = ref.try(&.id) || result.rule_id) &&
            !result.level && result.effective_kind == ResultKind::Fail
           return cache.fetch(id) do
             value = result.effective_level(@run)
@@ -290,8 +292,8 @@ module Sarif
     # use `Result#resolve_rule`.
     #
     # See: [SARIF 2.1.0 §3.52.3](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html#_Toc34317870)
-    def resolve_rule_reference(reference : ReportingDescriptorReference) : ReportingDescriptor?
-      resolve_descriptor_reference(reference, &.rules)
+    def resolve_rule_reference(reference : ReportingDescriptorReference, *, default_index : Int32? = nil) : ReportingDescriptor?
+      resolve_descriptor_reference(reference, default_index, &.rules)
     end
 
     # Like `#resolve_rule_reference`, but within the component's
@@ -301,14 +303,14 @@ module Sarif
       resolve_descriptor_reference(reference, &.notifications)
     end
 
-    private def resolve_descriptor_reference(reference : ReportingDescriptorReference,
+    private def resolve_descriptor_reference(reference : ReportingDescriptorReference, default_index : Int32? = nil,
                                              & : ToolComponent -> Array(ReportingDescriptor)?) : ReportingDescriptor?
       component = tool_component_for(reference.tool_component)
       return unless component
       descriptors = yield component
       return unless descriptors
 
-      if (idx = reference.index) && idx >= 0
+      if (idx = reference.index || default_index) && idx >= 0
         if descriptor = descriptors[idx]?
           return descriptor
         end
