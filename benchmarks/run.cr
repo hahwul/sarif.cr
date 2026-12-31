@@ -3,6 +3,17 @@ require "digest/crc32"
 
 # Measure the operation only. Keep the result live and verify it outside the loop.
 private def measure(&)
+  # A fixed amount of work lets external tools compare CPU time and peak RSS.
+  if ARGV.includes?("--fixed")
+    before = GC.stats.total_bytes
+    start = Time.instant
+    value = yield
+    99.times { value = yield }
+    elapsed = (Time.instant - start).total_nanoseconds
+    allocated = GC.stats.total_bytes - before
+    return {Digest::CRC32.checksum(value.to_s), elapsed / 100, allocated / 100}
+  end
+
   value = yield
   count = 1
   loop do
@@ -25,6 +36,10 @@ private def measure(&)
 end
 
 private def run_case(op, fixture, size)
+  if op.in?({"match", "find", "direct", "reference", "severity"})
+    return run_extended_case(op, fixture, size)
+  end
+
   rules = Array.new(128) do |i|
     config = Sarif::ReportingConfiguration.new(level: i.even? ? Sarif::Level::Warning : Sarif::Level::Error)
     Sarif::ReportingDescriptor.new("R#{i}", default_configuration: config)
@@ -49,6 +64,31 @@ private def run_case(op, fixture, size)
   when "filter"   then measure { run.find_results(level: Sarif::Level::Warning, kind: Sarif::ResultKind::Fail).size }
   when "resolve"  then measure { results.count { |r| r.resolve_rule(run) } }
   else                 raise "Unknown operation"
+  end
+end
+
+private def run_extended_case(op, fixture, size)
+  descriptors = Array.new(size) { |i| Sarif::ReportingDescriptor.new("group/r#{i}") }
+  driver = Sarif::ToolComponent.new("Tool", rules: descriptors)
+  run = Sarif::Run.new(Sarif::Tool.new(driver))
+  id = case fixture
+       when "child"   then "group/r#{size - 1}/child"
+       when "absent"  then "unknown"
+       when "deep"    then "group/r#{size - 1}/child/leaf"
+       when "sibling" then "group/r#{size}/leaf"
+       when "unicode" then "group/r#{size - 1}/결과"
+       else                raise "Unknown rule reference"
+       end
+  result = Sarif::Result.new(Sarif::Message.new("Example"), rule_id: id)
+  reference = Sarif::ReportingDescriptorReference.new(id: id)
+  nested = Sarif::Result.new(Sarif::Message.new("Example"), rule: reference)
+  case op
+  when "match"     then measure { descriptors.count(&.matches_id?(id)) }
+  when "find"      then measure { driver.find_rule(id).try(&.id) }
+  when "direct"    then measure { result.resolve_rule(run).try(&.id) }
+  when "reference" then measure { nested.resolve_rule(run).try(&.id) }
+  when "severity"  then measure { result.effective_level(run) }
+  else                  raise "Unknown operation"
   end
 end
 
