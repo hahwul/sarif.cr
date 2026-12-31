@@ -130,3 +130,4 @@ find	absent	256	0
 find	deep	4	0
 find	deep	16	0
 find	deep	64	0
+find	deep	256	0
