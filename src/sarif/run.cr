@@ -130,15 +130,17 @@ module Sarif
 
     def results_by_level(level : Level) : Array(Result)
       return [] of Result unless rs = results
-      rs.select { |r| r.effective_level(self) == level }
+      levels = LevelLookup.new(self)
+      rs.select { |r| levels.for_result(r) == level }
     end
 
     def find_results(rule_id : String? = nil, level : Level? = nil,
                      kind : ResultKind? = nil) : Array(Result)
       return [] of Result unless rs = results
+      levels = LevelLookup.new(self) if level
       rs.select do |r|
         next false if rule_id && r.effective_rule_id != rule_id
-        next false if level && r.effective_level(self) != level
+        next false if levels && levels.for_result(r) != level
         next false if kind && r.effective_kind != kind
         true
       end
@@ -147,11 +149,40 @@ module Sarif
     def result_counts_by_level : Hash(Level, Int32)
       counts = {} of Level => Int32
       return counts unless rs = results
+      levels = LevelLookup.new(self)
       rs.each do |r|
-        lvl = r.effective_level(self)
+        lvl = levels.for_result(r)
         counts[lvl] = (counts[lvl]? || 0) + 1
       end
       counts
+    end
+
+    # Rule defaults are reusable only within one query. Results and rules
+    # are mutable, and invocation overrides can depend on result provenance.
+    private struct LevelLookup
+      @cache : Hash(String, Level)?
+      @limit : Int32
+
+      def initialize(@run : Run)
+        @limit = @run.tool.driver?.try(&.rules).try(&.size) || 0
+        # For short result lists the lookup table costs more than a scan.
+        if @limit > 0 && @run.invocations.nil? && (@run.results.try(&.size) || 0) >= 16
+          @cache = {} of String => Level
+        end
+      end
+
+      def for_result(result : Result) : Level
+        if (cache = @cache) && (id = result.rule_id) && !result.rule && !result.rule_index &&
+           !result.level && result.effective_kind == ResultKind::Fail
+          return cache.fetch(id) do
+            value = result.effective_level(@run)
+            # Bound the cache even when every result names an unknown rule.
+            cache[id] = value if cache.size < @limit
+            value
+          end
+        end
+        result.effective_level(@run)
+      end
     end
 
     def result_counts_by_rule_id : Hash(String, Int32)
