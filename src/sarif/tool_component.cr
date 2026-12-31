@@ -119,8 +119,14 @@ module Sarif
     # See: [SARIF 2.1.0 §3.52.4](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html#_Toc34317871)
     def find_rule(reference_id : String) : ReportingDescriptor?
       return unless descriptors = rules
-      descriptors.find { |r| r.id == reference_id } ||
-        descriptors.find(&.matches_id?(reference_id))
+      if exact = descriptors.find { |r| r.id == reference_id }
+        return exact
+      end
+
+      # Every possible parent must end at the same byte boundary.
+      boundary = reference_id.to_slice.rindex('/'.ord.to_u8) || return
+      return if boundary.zero? || boundary == reference_id.bytesize - 1
+      descriptors.find { |r| r.id.bytesize == boundary && reference_id.starts_with?(r.id) }
     end
   end
 end
