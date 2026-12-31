@@ -175,6 +175,18 @@ module Sarif
     #
     # See: [SARIF 2.1.0 §3.27.7](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html#_Toc34317645)
     def resolve_rule(run : Run) : ReportingDescriptor?
+      # Without a nested reference the driver is implicit. Preserve the
+      # index-first lookup and the ID fallback without constructing a reference.
+      unless rule
+        driver = run.tool.driver? || return
+        if (index = rule_index) && index >= 0
+          if descriptor = driver.rules.try(&.[index]?)
+            return descriptor
+          end
+        end
+        return rule_id.try { |id| driver.find_rule(id) }
+      end
+
       lookup_rule(run, ReportingDescriptorReference.new(
         id: rule.try(&.id) || rule_id,
         index: rule.try(&.index) || rule_index,
