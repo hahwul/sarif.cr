@@ -165,7 +165,8 @@ module Sarif
 
       def initialize(@run : Run)
         @limit = @run.tool.driver?.try(&.rules).try(&.size) || 0
-        if @limit > 0 && @run.invocations.nil?
+        # For short result lists the lookup table costs more than a scan.
+        if @limit > 0 && @run.invocations.nil? && (@run.results.try(&.size) || 0) >= 16
           @cache = {} of String => Level
         end
       end

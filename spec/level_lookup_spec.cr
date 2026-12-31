@@ -14,6 +14,10 @@ describe Sarif::Run do
     run.results_by_level(Sarif::Level::Warning).should eq([indexed])
     error.level = Sarif::Level::Note
     run.find_results(level: Sarif::Level::Note).should eq([plain, explicit, plain])
+    run.results = Array.new(32, plain)
+    run.result_counts_by_level[Sarif::Level::Note].should eq(32)
+    error.level = Sarif::Level::Error
+    run.results_by_level(Sarif::Level::Note).should be_empty
     indexed.rule_index = 99
     indexed.resolve_rule(run).should be(rules.first)
   end
