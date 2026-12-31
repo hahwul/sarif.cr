@@ -65,10 +65,12 @@ module Sarif
     # and [§3.5.4.1](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html#_Toc34317425)
     def matches_id?(reference_id : String) : Bool
       return true if reference_id == id
-      return false if id.empty?
-      return false unless reference_id.starts_with?("#{id}/")
-      suffix = reference_id[(id.size + 1)..]
-      !suffix.empty? && !suffix.includes?('/')
+      # Only an immediate child matches. A slash is always one byte, even
+      # in an otherwise non-ASCII identifier.
+      boundary = id.bytesize
+      return false if boundary.zero? || reference_id.bytesize - boundary <= 1
+      return false unless reference_id.byte_at(boundary) == '/'.ord && reference_id.starts_with?(id)
+      reference_id.byte_index('/', boundary + 1).nil?
     end
 
     def valid? : Bool

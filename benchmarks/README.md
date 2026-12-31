@@ -19,3 +19,9 @@ and dependencies, run on an idle machine and repeat noisy cases. Checksums flag
 changes in the measured result and supplement the full spec suite.
 
 Scale counts results for a driver with 128 rules. Queries return grouped counts or match totals over repeated, varied, missing, indexed and explicitly leveled results.
+
+Rule lookup cases vary the descriptor count and the relationship of a reference to its candidate parent. They check match totals, resolved IDs and effective severity.
+
+Use `--fixed` to run exactly 100 operations per case in a single batch.
+This mode reports the mean per operation and is intended for whole-process measurements.
+Without that flag the runner uses warmed batches as described above.
