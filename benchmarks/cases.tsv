@@ -64,3 +64,4 @@ filter	same	64	4108050209
 filter	same	256	4108050209
 filter	same	1024	4108050209
 filter	cycle	8	4088798008
+filter	cycle	64	2103780943
